@@ -1,0 +1,3 @@
+# Only needed for --sheet. The CSV path uses the standard library alone.
+gspread>=6.0.0
+google-auth>=2.27.0

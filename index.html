@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Scrape to Sheets — what the last run collected</title>
+<meta name="description" content="A config-driven scraper written with the Python standard library alone. This page shows the rows from a real run, exactly as they were written to CSV.">
+<link rel="preconnect" href="https://api.fontshare.com">
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link href="https://api.fontshare.com/v2/css?f[]=switzer@400,500&display=swap" rel="stylesheet">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  .runbar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); background: var(--surface);
+            border: 1px solid var(--border); border-radius: var(--radius-card); margin-bottom: var(--gap); }
+  .runcell { padding: 16px var(--card-pad); }
+  .runcell + .runcell { border-left: 1px solid var(--border); }
+  .runlabel { color: var(--muted); font-size: var(--fs-small); }
+  .runvalue { margin-top: 6px; font-size: 24px; line-height: 1.15; font-weight: 500;
+              font-family: var(--mono); font-variant-numeric: tabular-nums; }
+  .gifwrap { margin: 0 auto var(--gap); max-width: 920px; border: 1px solid var(--border); border-radius: var(--radius-card);
+             overflow: hidden; background: var(--surface); }
+  .gifwrap img { display: block; width: 100%; height: auto; }
+  .filters { display: flex; gap: 8px; align-items: center; padding: 0 var(--card-pad) 12px; }
+  .filters input { flex: 1 1 auto; min-width: 0; height: var(--control-height); background: var(--ground);
+                   color: var(--text); border: 1px solid var(--control); border-radius: var(--radius-control);
+                   padding: 0 12px; font-family: var(--mono); font-size: var(--fs-body); }
+  td a { color: var(--text); text-decoration: none; border-bottom: 1px solid var(--control); }
+  td a:hover { border-bottom-color: var(--accent); }
+  .of { color: var(--faint); }
+  @media (max-width: 860px) { .runbar { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .runcell:nth-child(n+3) { border-top: 1px solid var(--border); }
+    .runcell:nth-child(2n+1) { border-left: 0; } }
+</style>
+</head>
+<body>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <a class="brand" href="./" aria-label="Scrape to Sheets, home">
+      <svg class="mark" width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
+        <rect x="0.75" y="0.75" width="16.5" height="16.5" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <path d="M0.75 6.2 H17.25 M6.2 6.2 V17.25" fill="none" stroke="currentColor" stroke-width="1.5"/>
+        <rect x="1.6" y="1.6" width="3.6" height="3.6" fill="currentColor"/>
+      </svg>
+      <span>Scrape to Sheets</span>
+    </a>
+    <nav class="topbar-links">
+      <a href="#rows">Rows</a>
+      <a href="https://github.com/hadivarp/scrape-to-sheets">Source</a>
+    </nav>
+  </div>
+</header>
+
+<main class="canvas">
+  <div class="titlerow">
+    <div class="titlerow-main">
+      <h1>Scrape to Sheets</h1>
+      <p class="finding" id="finding">A config file describes the page; the scraper writes CSV or appends to a Google Sheet. Standard library only.</p>
+    </div>
+    <div class="titlerow-side"><span class="stamp">Last run committed to the repo</span></div>
+  </div>
+
+  <div class="runbar">
+    <div class="runcell"><div class="runlabel">Rows collected</div><div class="runvalue" id="k-rows">—</div></div>
+    <div class="runcell"><div class="runlabel">Pages followed</div><div class="runvalue">3</div></div>
+    <div class="runcell"><div class="runlabel">Fields per row</div><div class="runvalue" id="k-fields">—</div></div>
+    <div class="runcell"><div class="runlabel">Packages installed</div><div class="runvalue">0</div></div>
+  </div>
+
+  <figure class="gifwrap">
+    <img src="docs/demo.gif" width="920" height="300" alt="A terminal running the scraper: it follows three catalogue pages, reporting twenty rows from each, and writes sixty rows to out/books.csv in 9.2 seconds.">
+  </figure>
+
+  <section class="panel" id="rows" aria-labelledby="h-rows">
+    <div class="panel-head"><h2 id="h-rows">Every row it wrote</h2><span class="panel-note" id="shown"></span></div>
+    <div class="filters">
+      <label class="sr-only" for="q">Filter by title</label>
+      <input id="q" type="search" placeholder="Filter by title…" autocomplete="off">
+    </div>
+    <div class="panel-body panel-body--flush">
+      <table>
+        <thead><tr>
+          <th scope="col">Title</th>
+          <th scope="col" class="num">Price</th>
+          <th scope="col" class="num">Rating</th>
+          <th scope="col">Availability</th>
+        </tr></thead>
+        <tbody id="rows-body"></tbody>
+      </table>
+    </div>
+  </section>
+
+  <footer class="foot">
+    <span>Rows from <a href="https://books.toscrape.com">books.toscrape.com</a>, a site published expressly for scraping practice. Point the config elsewhere only where the terms and robots.txt allow it.</span>
+    <span>Built by <a href="https://hadivarp.github.io/">Hadi</a></span>
+  </footer>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let ROWS = [];
+
+function render(filter = '') {
+  const f = filter.trim().toLowerCase();
+  const shown = f ? ROWS.filter(r => (r.title || '').toLowerCase().includes(f)) : ROWS;
+  $('rows-body').innerHTML = shown.length
+    ? shown.map(r => `<tr>
+        <td><a href="${esc(r.url)}" rel="noopener">${esc(r.title)}</a></td>
+        <td class="num">£${esc(r.price)}</td>
+        <td class="num">${+r.rating ? `${+r.rating}<span class="of">/5</span>` : '<span class="dash">—</span>'}</td>
+        <td>${esc(r.availability) || '<span class="dash">—</span>'}</td>
+      </tr>`).join('')
+    : `<tr><td colspan="4" class="cell-empty">Nothing matches “${esc(filter)}”.</td></tr>`;
+  $('shown').textContent = f ? `${shown.length} of ${ROWS.length}` : `${ROWS.length} rows`;
+}
+
+fetch('assets/books.json')
+  .then(r => r.json())
+  .then(rows => {
+    ROWS = rows;
+    $('k-rows').textContent = rows.length;
+    $('k-fields').textContent = rows.length ? Object.keys(rows[0]).length : 0;
+    render();
+  })
+  .catch(() => {
+    $('rows-body').innerHTML = '<tr><td colspan="4" class="cell-empty">Could not load the committed rows.</td></tr>';
+  });
+
+$('q').addEventListener('input', e => render(e.target.value));
+addEventListener('scroll', () => document.querySelector('.topbar').classList.toggle('is-stuck', scrollY > 8), { passive: true });
+</script>
+</body>
+</html>

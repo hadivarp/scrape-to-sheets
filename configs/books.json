@@ -1,0 +1,16 @@
+{
+  "name": "books",
+  "description": "Catalogue listing from books.toscrape.com, a site published expressly for scraping practice.",
+  "start_urls": ["https://books.toscrape.com/catalogue/page-1.html"],
+  "next_page": "li.next a[href]",
+  "max_pages": 3,
+  "delay_seconds": 1.0,
+  "row_selector": "article.product_pod",
+  "fields": {
+    "title":        { "selector": "h3 a", "attr": "title" },
+    "price":        { "selector": "p.price_color", "clean": "money" },
+    "availability": { "selector": "p.instock" },
+    "rating":       { "selector": "p.star-rating", "attr": "class", "clean": "rating" },
+    "url":          { "selector": "h3 a", "attr": "href", "clean": "absolute" }
+  }
+}
