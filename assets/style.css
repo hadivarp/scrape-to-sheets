@@ -193,3 +193,5 @@ tbody tr:hover td { background: var(--raised); }
 /* running text on these pages is read, not scanned: it takes the body step */
 .canvas > p, .lookup-note, .foot, .demo-head p, .intro, .lede { font-size: var(--step-body); }
 @media (max-width: 720px) { .demo-head { padding-top: clamp(30px, 7vw, 48px); } }
+.rows-more { padding: 14px var(--card-pad) 18px; }
+.rows-more button[hidden] { display: none; }
